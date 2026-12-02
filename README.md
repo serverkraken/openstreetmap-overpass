@@ -39,12 +39,12 @@ Image works in two modes `init` or `clone`. This affects how the instance gets i
 ### Running
 
 To monitor the progress of file downloads, run with the stdin (`-i`) and TTY  (`-t`) flags:
-`docker run -i -t wiktorn/overpass-api`
+`docker run -i -t ghcr.io/serverkraken/openstreetmap-overpass:<tag>`
 
 After initialization is finished, the Docker container will stop. Once you start it again (with `docker start` command) it will start downloading diffs, applying them to database, and serving API requests.
 
 The container exposes port 80. Map it to your host port using `-p`:
-`docker run -p 80:80 wiktorn/overpass-api`
+`docker run -p 80:80 ghcr.io/serverkraken/openstreetmap-overpass:<tag>`
 
 The Overpass API will then be available at `http://localhost:80/api/interpreter`.
 
@@ -53,6 +53,14 @@ Container includes binaries of pyosmium (in `/app/venv/bin/`) and osmium-tool (i
 All data resides within the `/db` directory in the container.
 
 For convenience, a [`docker-compose.yml` template](./docker-compose.yml) is included.
+
+# Building
+
+```
+podman build -t overpass .
+```
+
+Image: `ghcr.io/serverkraken/openstreetmap-overpass`, Releases per release-please.
 
 # Examples
 
@@ -72,7 +80,7 @@ docker run \
   -v /big/docker/overpass_db/:/db \
   -p 12345:80 \
   -i -t \
-  --name overpass_monaco wiktorn/overpass-api
+  --name overpass_monaco ghcr.io/serverkraken/openstreetmap-overpass:<tag>
 ```
 
 ## Overpass clone covering whole world
@@ -89,7 +97,7 @@ docker run \
   -p 12346:80 \
   -i -t \
   --name overpass_world \
-  wiktorn/overpass-api
+  ghcr.io/serverkraken/openstreetmap-overpass:<tag>
 ```
 
 ## Overpass instance covering part of the world using cookie
@@ -125,7 +133,7 @@ docker run \
     -v /big/docker/overpass_db/:/db \
     -p 12347:80 \
     -i -t \
-    --name overpass_monaco wiktorn/overpass-api
+    --name overpass_monaco ghcr.io/serverkraken/openstreetmap-overpass:<tag>
 ```
 
 ## Healthcheck checking that instance is up-to-date

@@ -1,9 +1,12 @@
 name: prerelease
 on:
   workflow_dispatch: {}
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !endsWith(github.actor, '[bot]'))
     uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v4
     permissions:
       contents: read
@@ -15,13 +18,15 @@ jobs:
     secrets: inherit
     with:
       prerelease: true
-      dockerfile: Dockerfile.template
-      image_name: serverkraken/openstreetmap-overpass-template
+      dockerfile: Dockerfile
+      image_name: serverkraken/openstreetmap-overpass
+      timeout_minutes_build: 120
       sign: ${{ fromJSON(vars.SK_SIGN || 'true') }}
       attest: ${{ fromJSON(vars.SK_ATTEST || 'true') }}
       sbom: ${{ fromJSON(vars.SK_SBOM || 'true') }}
   scan:
     needs: build
+    if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !endsWith(github.actor, '[bot]'))
     uses: serverkraken/reusable-workflows/.github/workflows/trivy-image.yml@v4
     permissions:
       contents: read

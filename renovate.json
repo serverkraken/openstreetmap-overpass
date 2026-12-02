@@ -1,0 +1,61 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>serverkraken/renovate-config"
+  ],
+  "forkProcessing": "enabled",
+  "customDatasources": {
+    "overpass": {
+      "defaultRegistryUrlTemplate": "https://dev.overpass-api.de/releases/",
+      "format": "html"
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG OVERPASS_VERSION=(?<currentValue>\\d+(?:\\.\\d+){2,3})"
+      ],
+      "depNameTemplate": "overpass-api",
+      "datasourceTemplate": "custom.overpass",
+      "extractVersionTemplate": "^osm-3s_v(?<version>\\d+(?:\\.\\d+){2,3})\\.tar\\.gz$",
+      "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "sendfile_osm_oauth_protector/(?<currentDigest>[a-f0-9]{40})/oauth_cookie_client\\.py"
+      ],
+      "depNameTemplate": "sendfile_osm_oauth_protector",
+      "packageNameTemplate": "https://github.com/geofabrik/sendfile_osm_oauth_protector",
+      "datasourceTemplate": "git-refs",
+      "currentValueTemplate": "master"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDepNames": [
+        "overpass-api"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "matchFileNames": [
+        "Dockerfile",
+        "requirements.txt"
+      ],
+      "semanticCommitType": "fix"
+    }
+  ],
+  "pip-compile": {
+    "managerFilePatterns": [
+      "/^requirements\\.txt$/"
+    ]
+  }
+}

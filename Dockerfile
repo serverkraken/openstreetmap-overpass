@@ -1,4 +1,5 @@
-FROM nginx:1.29-bookworm-otel AS builder
+# onboard:release=true
+FROM nginx:1.30-trixie-otel@sha256:3e627bc140c84c4b0a03d1f3495bc372c072e3f26bde311d22a0db48d18efed6 AS builder
 
 RUN apt-get update \
     && apt-get upgrade -y \
@@ -26,7 +27,8 @@ RUN apt-get update \
         zlib1g \
         zlib1g-dev
 
-ADD http://dev.overpass-api.de/releases/osm-3s_v{version}.tar.gz /app/src.tar.gz
+ARG OVERPASS_VERSION=0.7.62.11
+ADD https://dev.overpass-api.de/releases/osm-3s_v${OVERPASS_VERSION}.tar.gz /app/src.tar.gz
 
 RUN  mkdir -p /app/src \
     && cd /app/src \
@@ -41,7 +43,10 @@ RUN  mkdir -p /app/src \
     && cp -r /app/src/rules /app/etc/rules \
     && rm -rf /app/src /app/src.tar.gz
 
-FROM nginx:1.29-bookworm-otel
+FROM nginx:1.30-trixie-otel@sha256:3e627bc140c84c4b0a03d1f3495bc372c072e3f26bde311d22a0db48d18efed6
+
+ARG OVERPASS_VERSION=0.7.62.11
+LABEL de.serverkraken.overpass.version=${OVERPASS_VERSION}
 
 RUN apt-get update \
     && apt-get upgrade -y \
@@ -64,17 +69,20 @@ RUN apt-get update \
 
 COPY --from=builder /app /app
 
-ADD https://raw.githubusercontent.com/geofabrik/sendfile_osm_oauth_protector/master/oauth_cookie_client.py \
+ADD https://raw.githubusercontent.com/geofabrik/sendfile_osm_oauth_protector/0f78a91e486738c23bb9b044b3d67109426c5b19/oauth_cookie_client.py \
     /app/bin/
 RUN sed -i -e 's/allow_read_prefs": "yes"/allow_read_prefs": "1"/g' /app/bin/oauth_cookie_client.py
-RUN addgroup overpass && adduser --home /db --disabled-password --gecos overpass --ingroup overpass overpass
+RUN groupadd overpass \
+    && useradd --home-dir /db --create-home --shell /bin/bash --comment overpass --gid overpass overpass
 
 COPY requirements.txt /app/
 
 RUN python3 -m venv /app/venv \
-    && /app/venv/bin/pip install -r /app/requirements.txt --only-binary osmium
+    && /app/venv/bin/pip install --require-hashes -r /app/requirements.txt --only-binary osmium
 
-RUN mkdir /nginx /docker-entrypoint-initdb.d && chown nginx:nginx /nginx && chown -R overpass:overpass /db
+# useradd --create-home legt /db mit 0700 an; nginx/fcgiwrap muessen nach /db/db zum Dispatcher-Socket traversieren.
+RUN mkdir /nginx /docker-entrypoint-initdb.d && chown nginx:nginx /nginx && chown -R overpass:overpass /db \
+    && chmod 755 /db
 
 COPY etc/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
@@ -87,9 +95,9 @@ COPY docker-entrypoint.sh docker-healthcheck.sh /app/
 RUN chmod a+rx /app/docker-entrypoint.sh /app/bin/update_overpass.sh /app/bin/rules_loop.sh /app/bin/dispatcher_start.sh \
     /app/bin/oauth_cookie_client.py /app/bin/start_fcgiwarp.sh
 
-ENV OVERPASS_RULES_LOAD=${{OVERPASS_RULES_LOAD:-1}}
-ENV OVERPASS_USE_AREAS=${{OVERPASS_USE_AREAS:-true}}
-ENV OVERPASS_ALLOW_DUPLICATE_QUERIES=${{OVERPASS_ALLOW_DUPLICATE_QUERIES:-no}}
+ENV OVERPASS_RULES_LOAD=${OVERPASS_RULES_LOAD:-1}
+ENV OVERPASS_USE_AREAS=${OVERPASS_USE_AREAS:-true}
+ENV OVERPASS_ALLOW_DUPLICATE_QUERIES=${OVERPASS_ALLOW_DUPLICATE_QUERIES:-no}
 
 EXPOSE 80
 
