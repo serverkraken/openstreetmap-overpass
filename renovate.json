@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>serverkraken/renovate-config"],
+  "forkProcessing": "enabled",
+  "customDatasources": {
+    "overpass": {
+      "defaultRegistryUrlTemplate": "https://dev.overpass-api.de/releases/",
+      "format": "html"
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": ["ARG OVERPASS_VERSION=(?<currentValue>\\d+(?:\\.\\d+){2,3})"],
+      "depNameTemplate": "overpass-api",
+      "datasourceTemplate": "custom.overpass",
+      "extractVersionTemplate": "^osm-3s_v(?<version>\\d+(?:\\.\\d+){2,3})\\.tar\\.gz$",
+      "versioningTemplate": "loose"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDepNames": ["overpass-api"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    }
+  ]
+}
