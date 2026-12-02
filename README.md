@@ -26,14 +26,6 @@ The following enviroment variables can be used to customize the setup:
 * `OVERPASS_STOP_AFTER_INIT` - if `false` the container will keep runing after init is complete. Otherwise container will be stopped after initialization process is complete. Default `true`
 * `OVERPASS_ALLOW_DUPLICATE_QUERIES` - if `yes`, duplicate queries (same query from the same IP address) will be allowed. Default `no`.
 
-## Building
-
-```
-podman build -t overpass .
-```
-
-Image: `ghcr.io/serverkraken/openstreetmap-overpass`, Releases per release-please.
-
 ### Modes
 
 Image works in two modes `init` or `clone`. This affects how the instance gets initialized:
@@ -61,6 +53,14 @@ Container includes binaries of pyosmium (in `/app/venv/bin/`) and osmium-tool (i
 All data resides within the `/db` directory in the container.
 
 For convenience, a [`docker-compose.yml` template](./docker-compose.yml) is included.
+
+# Building
+
+```
+podman build -t overpass .
+```
+
+Image: `ghcr.io/serverkraken/openstreetmap-overpass`, Releases per release-please.
 
 # Examples
 
