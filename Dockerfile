@@ -78,7 +78,7 @@ RUN groupadd overpass \
 COPY requirements.txt /app/
 
 RUN python3 -m venv /app/venv \
-    && /app/venv/bin/pip install -r /app/requirements.txt --only-binary osmium
+    && /app/venv/bin/pip install --require-hashes -r /app/requirements.txt --only-binary osmium
 
 # useradd --create-home legt /db mit 0700 an; nginx/fcgiwrap muessen nach /db/db zum Dispatcher-Socket traversieren.
 RUN mkdir /nginx /docker-entrypoint-initdb.d && chown nginx:nginx /nginx && chown -R overpass:overpass /db \
