@@ -1,5 +1,5 @@
 # onboard:release=true
-FROM nginx:1.30-trixie-otel@sha256:83d9063cc0845927a3948be7a339775ccd919a3f59ee789c83cb815d27c13774 AS builder
+FROM nginx:1.30-trixie-otel@sha256:3e627bc140c84c4b0a03d1f3495bc372c072e3f26bde311d22a0db48d18efed6 AS builder
 
 RUN apt-get update \
     && apt-get upgrade -y \
@@ -43,7 +43,7 @@ RUN  mkdir -p /app/src \
     && cp -r /app/src/rules /app/etc/rules \
     && rm -rf /app/src /app/src.tar.gz
 
-FROM nginx:1.30-trixie-otel@sha256:83d9063cc0845927a3948be7a339775ccd919a3f59ee789c83cb815d27c13774
+FROM nginx:1.30-trixie-otel@sha256:3e627bc140c84c4b0a03d1f3495bc372c072e3f26bde311d22a0db48d18efed6
 
 ARG OVERPASS_VERSION=0.7.62.11
 LABEL de.serverkraken.overpass.version=${OVERPASS_VERSION}
