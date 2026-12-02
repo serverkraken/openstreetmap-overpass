@@ -4,11 +4,8 @@ volumes:
 version: '3.8'
 services:
   overpass:
-    # specify the image here
-    image: wiktorn/overpass-api:0.7.62
+    build: .
     container_name: overpass
-    # uncomment if you want to build the image yourself
-    # build: .
     ports:
       - 12345:80
     volumes:

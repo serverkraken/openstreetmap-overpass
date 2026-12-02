@@ -1,2 +1,2 @@
-osmium>=4.0.0
-requests
+osmium==4.3.2
+requests==2.34.2
