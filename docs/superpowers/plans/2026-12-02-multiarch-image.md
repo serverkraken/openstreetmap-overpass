@@ -54,7 +54,7 @@
 - [ ] **Step 3: Bauen**, nativ je Architektur auf dem Mac (arm64) und – falls verfügbar – per `--platform linux/amd64`: `podman build --platform linux/arm64 -t overpass-test:arm64 .` Erwartet: Exit 0.
 - [ ] **Step 4: Funktionstest je gebauter Architektur:**
   - `podman run -d --name ovp -p 12345:80 -e OVERPASS_MODE=init -e OVERPASS_META=no -e OVERPASS_PLANET_URL=http://download.geofabrik.de/europe/monaco-latest.osm.bz2 -e OVERPASS_DIFF_URL= -e OVERPASS_USE_AREAS=false -e OVERPASS_STOP_AFTER_INIT=false overpass-test:arm64`
-  - warten, bis `curl -fsS 'http://localhost:12345/api/interpreter?data=[out:json];node(43.73,7.41,43.74,7.42);out%201;' | jq -e '.elements | length > 0'` Exit 0 liefert (Import dauert wenige Minuten; Schleife mit `sleep 10`, höchstens 15 min)
+  - warten, bis `curl -gfsS 'http://localhost:12345/api/interpreter?data=[out:json];node(43.73,7.41,43.74,7.42);out%201;' | jq -e '.elements | length > 0'` Exit 0 liefert (Import dauert wenige Minuten; Schleife mit `sleep 10`, höchstens 15 min)
   - `podman run --rm --entrypoint /app/venv/bin/pyosmium-get-changes overpass-test:arm64 --help` – Exit 0
   - `podman run --rm --entrypoint osmium overpass-test:arm64 --version` – Exit 0
   - `podman rm -f ovp`
@@ -71,6 +71,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>serverkraken/renovate-config"],
+  "forkProcessing": "enabled",
   "customDatasources": {
     "overpass": {
       "defaultRegistryUrlTemplate": "https://dev.overpass-api.de/releases/",
@@ -98,22 +99,23 @@
 ```
 
 - [ ] **Step 1:** Datei anlegen.
-- [ ] **Step 2:** `npx --yes --package renovate@latest renovate-config-validator renovate.json` – Erwartet: `Config validated successfully`.
+- [ ] **Step 2:** `npx --yes --package renovate@44.257.9 renovate-config-validator renovate.json` – Erwartet: `Config validated successfully`.
 - [ ] **Step 3: Muster gegen die echte Seite:** `curl -fsS https://dev.overpass-api.de/releases/ | rg -o 'osm-3s_v\d+(?:\.\d+){2,3}\.tar\.gz' | sort -uV | tail -3` – Erwartet: `…0.7.62.11.tar.gz` unter den Treffern; `rg -o 'ARG OVERPASS_VERSION=\d+(?:\.\d+){2,3}' Dockerfile` – Erwartet: `ARG OVERPASS_VERSION=0.7.62.11`.
+- [ ] **Step 3b:** Nach dem Merge (Task-übergreifend, Claude selbst): binnen 24 h erscheint im Repo das Issue „Dependency Dashboard“. Fehlt es, `serverkraken/openstreetmap-overpass` in `DEFAULT_REPOS` von `homelab-study/.github/workflows/renovate.yaml` aufnehmen (eigener PR dort).
 - [ ] **Step 4: Commit** – `wb repo commit -a chore -s renovate Preset und Datenquelle für die Overpass-Version`
 
 ### Task 3: Release und Prerelease über den Katalog (Modell: haiku)
 
 **Files:**
 - Modify: `.github/workflows/release.yml` – Jobs `docker-build` (`needs: [release-please]`, `if: needs.release-please.outputs.release_created == 'true'`, `uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v4`, `with: dockerfile: Dockerfile, image_name: serverkraken/openstreetmap-overpass, tag: ${{ needs.release-please.outputs.tag_name }}, ref: ${{ needs.release-please.outputs.tag_name }}, timeout_minutes_build: 120, sign/attest/sbom wie im Vorbild`, `secrets: inherit`) und `scan` (`trivy-image.yml@v4`, `image_ref: ${{ needs.docker-build.outputs.image_ref }}`, Severity aus `vars` wie im Vorbild).
-- Modify: `.github/workflows/prerelease.yml` – `on: workflow_dispatch` **und** `pull_request: {types: [ready_for_review, synchronize]}` mit Job-Bedingung `if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft`; `dockerfile: Dockerfile`, `image_name: serverkraken/openstreetmap-overpass`, `timeout_minutes_build: 120`.
-- Modify: `release-please-config.json` – `"initial-version": "0.1.0"`, `"bootstrap-sha": "4702e98d9ed40c7cb966a32311125e3b0bfca936"` (Versionierung laut Global Constraints; falls Soenne v1.0.0 wählt, entfällt diese Änderung).
+- Modify: `.github/workflows/prerelease.yml` – `on: workflow_dispatch` **und** `pull_request: {types: [opened, reopened, ready_for_review, synchronize]}` mit Job-Bedingung `if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !endsWith(github.actor, '[bot]'))` (Bot-PRs bauen nur auf Wunsch per `workflow_dispatch`, schont die Runner); `dockerfile: Dockerfile`, `image_name: serverkraken/openstreetmap-overpass`, `timeout_minutes_build: 120`.
+- Modify: `release-please-config.json` – `"bootstrap-sha": "4702e98d9ed40c7cb966a32311125e3b0bfca936"` als **Schlüssel auf oberster Ebene** (unter `packages` wird er ignoriert), `"initial-version": "0.1.0"` unter `packages."."`; `.release-please-manifest.json` bleibt `0.0.0` (Versionierung laut Global Constraints; falls Soenne v1.0.0 wählt, entfällt diese Änderung).
 
 - [ ] **Step 1:** Inputs prüfen: `gh api repos/serverkraken/reusable-workflows/contents/.github/workflows/docker-build.yml --jq .content | base64 -d | sed -n '/workflow_call:/,/^jobs:/p'` – Erwartet: `ref`, `tag`, `platforms`, `dockerfile`, `image_name`, `timeout_minutes_build` vorhanden.
 - [ ] **Step 2:** Workflows und Config anpassen.
 - [ ] **Step 3:** `uvx zizmor .github/workflows/` und `mise exec -- actionlint` falls in `mise.toml`, sonst `uvx --from actionlint-py actionlint` – Erwartet: keine Fehler.
 - [ ] **Step 4: Commit** – `wb repo commit -a ci -s release Multi-Arch-Image über docker-build aus dem Katalog`
-- [ ] **Step 5:** `wb repo push`; `gh pr create -R serverkraken/openstreetmap-overpass --draft` (Body: Zweck, ADR 0006 in homelab-study, Abweichungen von Spec 6.5 – `docker-build` statt `docker-build-multi`, Release-Tag statt Overpass-Version –, Testausgaben aus Task 1 Step 4; Schlusszeile `🤖 Generated with [Claude Code](https://claude.com/claude-code)`).
+- [ ] **Step 5:** `wb repo push`; `gh pr create -R serverkraken/openstreetmap-overpass --draft --title "feat(image): Multi-Arch-Image für amd64 und arm64"` (Squash-Merge: der Titel ist der Commit für release-please; Body: Zweck, ADR 0006 in homelab-study, Abweichungen von Spec 6.5 – `docker-build` statt `docker-build-multi`, Release-Tag statt Overpass-Version –, Testausgaben aus Task 1 Step 4 mit Hinweis, dass der Funktionstest lokal nur arm64 abdeckt und amd64 über das Prerelease-Image geprüft wird; Schlusszeile `🤖 Generated with [Claude Code](https://claude.com/claude-code)`).
 - [ ] **Step 6:** PR #2 und #3 schließen: `gh pr close 2 -R serverkraken/openstreetmap-overpass --comment "Ersetzt durch Versionierung ab 0.1.0 (bootstrap-sha), siehe PR <neu>"`; `gh pr close 3 -R … --comment "Release-Workflow kommt mit PR <neu>; Dockerfile trägt # onboard:release=true"`.
 
 ## Abhängigkeiten
