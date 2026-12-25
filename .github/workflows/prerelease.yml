@@ -7,7 +7,7 @@ on:
 jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !endsWith(github.actor, '[bot]'))
-    uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v5
     permissions:
       contents: read
       packages: write
@@ -15,6 +15,7 @@ jobs:
       pull-requests: write
     secrets: inherit
     with:
+      platforms: &platforms-build "linux/amd64,linux/arm64"
       prerelease: true
       dockerfile: Dockerfile
       image_name: serverkraken/openstreetmap-overpass
@@ -25,7 +26,7 @@ jobs:
   scan:
     needs: build
     if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !endsWith(github.actor, '[bot]'))
-    uses: serverkraken/reusable-workflows/.github/workflows/trivy-image.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/trivy-image.yml@v5
     permissions:
       contents: read
       security-events: write
@@ -33,6 +34,7 @@ jobs:
       actions: read
     secrets: inherit
     with:
+      platforms: *platforms-build
       image_ref: ${{ needs.build.outputs.image_ref }}
       severity: ${{ vars.SK_TRIVY_SEVERITY || 'HIGH,CRITICAL' }}
       trivy_version: ${{ vars.SK_TRIVY_VERSION || '' }}

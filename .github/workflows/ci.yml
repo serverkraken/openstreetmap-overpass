@@ -1,10 +1,16 @@
 name: ci
 on:
+  push:
+    branches: ["main"]
   pull_request:
+
+concurrency:
+  group: sk-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   secscan:
-    uses: serverkraken/reusable-workflows/.github/workflows/trivy-fs.yml@v4
+    uses: serverkraken/reusable-workflows/.github/workflows/trivy-fs.yml@v5
     permissions:
       contents: read
       security-events: write
