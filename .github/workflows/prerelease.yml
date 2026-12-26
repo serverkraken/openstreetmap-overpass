@@ -1,12 +1,9 @@
 name: prerelease
 on:
   workflow_dispatch: {}
-  pull_request:
-    types: [opened, reopened, ready_for_review, synchronize]
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !endsWith(github.actor, '[bot]'))
     uses: serverkraken/reusable-workflows/.github/workflows/docker-build.yml@v5
     permissions:
       contents: read
@@ -25,7 +22,6 @@ jobs:
       sbom: ${{ fromJSON(vars.SK_SBOM || 'true') }}
   scan:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !endsWith(github.actor, '[bot]'))
     uses: serverkraken/reusable-workflows/.github/workflows/trivy-image.yml@v5
     permissions:
       contents: read
